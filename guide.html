@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guide · Regionalisation Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"><div class="in">
+ <a class="brand" href="index.html">Regionalisation Calculator</a>
+ <nav><a href="index.html">Calculator</a><a href="guide.html" aria-current="page">Guide</a><a href="#cite">How to cite</a><a href="https://github.com/hpmadival/regionalisation-calculator">GitHub</a></nav>
+</div></header>
+<div class="hero"><div class="in"><h1>Guide to regionalisation</h1><p>What regionalisation is, what each step of the calculator does, how to read the scores, and how to write it up. Written for students and researchers; no statistics background needed.</p></div></div>
+
+<main class="wrap band"><div class="doc">
+ <nav class="toc"><a href="#idea">The idea</a><a href="#quick">Quick start</a><a href="#steps">The six steps</a><a href="#types">Equation types</a><a href="#gp">Genetic programming</a><a href="#scores">Scores</a><a href="#good">Good practice</a><a href="#example">Worked example</a><a href="#faq">Questions</a><a href="#words">Glossary</a><a href="#cite">How to cite</a></nav>
+
+ <h2 id="idea">The idea in plain words</h2>
+ <p>At a gauged catchment we can measure how a river behaves: how much of its flow comes from groundwater (base flow index, BFI), how low it gets in the dry season (Q95), how fast it recedes after rain, or the best values of a model’s parameters. Most catchments have no gauge, so we cannot measure these things there.</p>
+ <p>But we can describe every catchment from maps and satellite data: its size, slope, rainfall, forest cover, soil and rock type. <b>Regionalisation</b> finds an equation that links the river behaviour to these descriptions at the gauged catchments, so that the same equation can estimate the behaviour at ungauged ones.</p>
+ <p>The calculator works like a scientific calculator for this job. You give it the value to predict (the <b>target</b>) and the things that may control it (the <b>controls</b>). It tries several kinds of equation, scores each one fairly, and you choose.</p>
+
+ <h2 id="quick">Quick start (two minutes)</h2>
+ <ol>
+  <li>Open the <a href="index.html">calculator</a> and press <b>Open the example</b>.</li>
+  <li>In step 2 the target is BFI and the eight strongest controls are already ticked. Press <b>Next</b>.</li>
+  <li>In step 3 read the warnings, then press <b>Next</b>.</li>
+  <li>In step 4 press <b>Fit all chosen equations</b> and wait for the bar to fill.</li>
+  <li>In step 5 compare the test scores, tap rows to inspect them, and pick one.</li>
+  <li>In step 6 try a prediction and copy the ready-made methods paragraph.</li>
+ </ol>
+
+ <h2 id="steps">The six steps</h2>
+ <h3>1. Load data</h3>
+ <p>One table, one row per catchment. The first column (or a column called gauge id, station or id) identifies the catchment; every other numeric column is available as a target or a control. You can drop several files at once; they are joined on the id. CSV and Excel files both work. Blank cells and values of −999 are treated as missing.</p>
+ <h3>2. Choose</h3>
+ <p>Pick the target and tick the controls to try. The list shows the correlation r of each control with the target (from −1 to 1; the closer to ±1, the stronger the straight-line link). Two tags help you avoid mistakes:</p>
+ <ul><li><b>flow statistic?</b> — the column looks like another flow statistic (for example Q95 when predicting BFI). Flow statistics exist only at gauges, so they cannot be used for ungauged catchments; using them makes the equation look better than it really is.</li><li><b>location</b> — latitude or longitude. These can be used but rarely have a physical meaning.</li></ul>
+ <h3>3. Check</h3>
+ <p>Before fitting, look at the data. The summary table shows each variable’s range and <b>skewness</b> (above about 1 means a few very large values; such variables usually suit a power equation). The scatter plots show the target against each control. The correlation grid shows which controls repeat each other; pairs with |r| above 0.8 are outlined in red.</p>
+ <h3>4. Fit</h3>
+ <p>One button fits every equation type. The catchments are first split at random into a <b>training set</b> (70% by default) and a <b>test set</b>. Each equation is built on the training catchments only. The test catchments are kept hidden and used only for scoring, as if they were ungauged.</p>
+ <h3>5. Compare</h3>
+ <p>The table ranks the equations by their test score. Tap any row to see its equation, its scatter of observed against predicted values, its residuals, a map of its errors (if your table has latitude and longitude) and its coefficients.</p>
+ <h3>6. Predict and report</h3>
+ <p>Type in the attributes of an ungauged catchment, or drop a list of them, to get predictions. A warning appears when a value lies outside the range of the training catchments, because equations are not reliable when extrapolated. The methods and results text can be copied into a report or thesis.</p>
+
+ <h2 id="types">Equation types</h2>
+ <p><b>Simple linear</b> uses only the best single control.</p><span class="f">y = c₀ + c₁ x</span>
+ <p><b>Multiple linear</b> adds several controls, each with its own coefficient.</p><span class="f">y = c₀ + c₁ x₁ + c₂ x₂ + …</span>
+ <p><b>Power</b> suits values that grow in proportion, such as flow with area or rainfall. It is fitted as a straight line on logarithms: ln y = ln C + c₁ ln x₁ + … Every value must be above zero.</p><span class="f">y = C · x₁<sup>c₁</sup> · x₂<sup>c₂</sup></span>
+ <p><b>Exponential</b> is fitted on the logarithm of y only.</p><span class="f">y = C · e<sup>c₁ x₁ + c₂ x₂</sup></span>
+ <p>For the regression types, the calculator tries every combination of controls up to the maximum you allow (or adds them one at a time if you choose stepwise) and keeps the one with the lowest <b>AIC</b>. AIC rewards a good fit but charges a penalty for each extra control, so it prefers simpler equations. Combinations whose controls repeat each other (<b>VIF</b> above 5) and, by default, controls that are not statistically significant (p ≥ 0.05) are rejected.</p>
+
+ <h2 id="gp">Genetic programming</h2>
+ <p>Regression needs you to fix the shape of the equation in advance. Genetic programming (GP), also called symbolic regression, searches for the shape too. It works like breeding:</p>
+ <ol><li>Start with hundreds of random formulas built from your controls, numbers and the building blocks (+ − × ÷ √ ln x²).</li><li>Score each formula on the training catchments.</li><li>Keep the better ones, swap parts between them (crossover) and make small random changes (mutation).</li><li>Repeat for many generations.</li></ol>
+ <p>Every formula f(x) is then scaled as <i>y = a + b · f(x)</i>, with a and b fitted by least squares (linear scaling; Keijzer, 2003), which makes the search much faster. The calculator keeps the best formula of every length and shows them from short to long, as tools such as PySR do. It suggests the shortest formula whose training error is within 5% of the best, because long formulas often fit noise. Division is protected (dividing by nearly zero gives 1) and ln and √ act on the absolute value, so the formula can always be computed. Run it with two or three seeds; if the chosen formula changes a lot, the data do not strongly support any one shape.</p>
+
+ <h2 id="scores">Reading the scores</h2>
+ <table>
+  <tr><th class="l">Score</th><th class="l">Meaning</th><th class="l">Good value</th></tr>
+  <tr><td class="l">NSE (Nash–Sutcliffe efficiency)</td><td class="l">1 − Σ(observed − predicted)² / Σ(observed − mean)². 1 is perfect; 0 means no better than always guessing the average; below 0 is worse than the average.</td><td class="l">Above 0.5 is useful; above 0.7 is good for regionalisation.</td></tr>
+  <tr><td class="l">R²</td><td class="l">Square of the correlation between observed and predicted. It ignores bias, so always read it with NSE.</td><td class="l">Close to NSE when there is no bias.</td></tr>
+  <tr><td class="l">RMSE</td><td class="l">Typical size of the error, in the target’s own units.</td><td class="l">Compare with the spread of the target.</td></tr>
+  <tr><td class="l">PBIAS (%)</td><td class="l">Overall over (+) or under (−) prediction.</td><td class="l">Within ±10%.</td></tr>
+  <tr><td class="l">KGE</td><td class="l">Kling–Gupta efficiency: combines correlation, bias and variability.</td><td class="l">Above 0.5.</td></tr>
+  <tr><td class="l">Leave-one-out NSE</td><td class="l">Each catchment is hidden in turn, the equation (with the same controls) is refitted on the rest and used to predict it.</td><td class="l">Close to the test NSE.</td></tr>
+ </table>
+ <p><b>Always report the test scores.</b> Training scores only show how well the equation fits the catchments it was built from, which is always optimistic. A large gap between training and test NSE is the classic sign of <b>overfitting</b>.</p>
+
+ <h2 id="good">Good practice</h2>
+ <ul>
+  <li><b>Physical sense first.</b> Check the sign of each coefficient. For example, more forest and deeper soil should raise BFI, not lower it. Prefer a slightly worse equation you can explain.</li>
+  <li><b>Few controls.</b> Keep about 10 catchments for every control in the equation.</li>
+  <li><b>Never use flow statistics as controls</b> for predicting ungauged catchments.</li>
+  <li><b>Try more than one seed.</b> With few catchments, the random split matters. Report the range of test scores over a few seeds.</li>
+  <li><b>Look at the error map.</b> If big errors cluster in one area, that area may behave differently (for example coastal laterite versus inland basalt) and may need its own equation.</li>
+  <li><b>Do not extrapolate.</b> Predictions for catchments outside the range of the training data are unreliable.</li>
+  <li><b>Back-transformed equations</b> (power and exponential) slightly under-predict the average; check PBIAS.</li>
+ </ul>
+
+ <h2 id="example">Worked example</h2>
+ <p>The example file holds 60 made-up but realistic catchments along the Western Ghats with 11 attributes and three targets (BFI, Q95 and recession exponent b). It was generated so that BFI depends mainly on forest fraction, soil depth and hard rock fraction, Q95 follows a power law of rainfall and soil depth, and recession b depends on aridity. A good regionalisation should recover these links. Try it: with BFI as the target, the multiple linear equation should pick forest fraction, soil depth and hard rock fraction with sensible signs; with Q95 as the target, the power equation should win. Because the data are synthetic, do not quote the numbers as real results.</p>
+
+ <h2 id="faq">Common questions</h2>
+ <h3>My equation scores well on training but badly on test.</h3><p>It is overfitted. Allow fewer controls, keep only significant controls, or raise the preference for short GP equations.</p>
+ <h3>Power and exponential were skipped.</h3><p>They need a target above zero everywhere, and power equations also need controls above zero. Remove zeros, or use the linear types.</p>
+ <h3>No equation passed the rules.</h3><p>Turn off “Keep only significant controls”, allow a higher VIF, or add more catchments.</p>
+ <h3>Can I use my own column names?</h3><p>Yes. Any names work; underscores are shown as spaces.</p>
+ <h3>Is my data uploaded anywhere?</h3><p>No. Everything is calculated in your browser. Closing the page clears it.</p>
+
+ <h2 id="words">Glossary</h2>
+ <dl>
+  <dt><b>Target</b></dt><dd>The value you want to predict at ungauged catchments.</dd>
+  <dt><b>Control</b> (also predictor, attribute, catchment descriptor)</dt><dd>A catchment property you can measure anywhere.</dd>
+  <dt><b>Training and test set</b></dt><dd>The catchments used to build the equation, and those kept aside to score it.</dd>
+  <dt><b>AIC</b></dt><dd>Akaike information criterion: fit quality with a penalty for each extra control. Lower is better.</dd>
+  <dt><b>VIF</b></dt><dd>Variance inflation factor: how much a control is explained by the other controls. Above 5 to 10 means repetition.</dd>
+  <dt><b>p-value</b></dt><dd>The chance of seeing a coefficient this large if the control had no real effect. Below 0.05 is called significant.</dd>
+  <dt><b>Residual</b></dt><dd>Observed minus predicted.</dd>
+  <dt><b>Extrapolation</b></dt><dd>Predicting outside the range of the data used to build the equation.</dd>
+ </dl>
+
+ <h2 id="cite">How to cite</h2>
+ <p>If the calculator helps your work, please cite it:</p>
+ <pre><code>Madival, H. P. (2026). Regionalisation Calculator: a browser tool for building and testing regional equations for ungauged catchments. https://github.com/hpmadival/regionalisation-calculator</code></pre>
+ <p>Methods used: Akaike (1974) for AIC; Nash and Sutcliffe (1970) for NSE; Gupta et al. (2009) for KGE; Koza (1992) for genetic programming; Keijzer (2003) for linear scaling in genetic programming.</p>
+ <pre><code>Akaike, H. (1974). A new look at the statistical model identification. IEEE Transactions on Automatic Control, 19(6), 716–723.
+Gupta, H. V., Kling, H., Yilmaz, K. K., Martinez, G. F. (2009). Decomposition of the mean squared error and NSE performance criteria. Journal of Hydrology, 377, 80–91.
+Keijzer, M. (2003). Improving symbolic regression with interval arithmetic and linear scaling. In Genetic Programming, EuroGP 2003, Lecture Notes in Computer Science 2610, 70–82.
+Koza, J. R. (1992). Genetic Programming: On the Programming of Computers by Means of Natural Selection. MIT Press.
+Nash, J. E., Sutcliffe, J. V. (1970). River flow forecasting through conceptual models part I. Journal of Hydrology, 10(3), 282–290.</code></pre>
+</div></main>
+<footer class="site"><div class="wrap"><span>Regionalisation Calculator · MIT licence · Harshit Prakash Madival</span><span><a href="index.html">Open the calculator</a></span></div></footer>
+</body>
+</html>

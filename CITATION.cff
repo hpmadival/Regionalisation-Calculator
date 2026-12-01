@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "Regionalisation Calculator: a browser tool for building and testing regional equations for ungauged catchments"
+authors:
+  - family-names: "Madival"
+    given-names: "Harshit Prakash"
+    affiliation: "National Institute of Technology Karnataka, Surathkal"
+version: "1.0.0"
+date-released: "2026-12-01"
+license: MIT
+repository-code: "https://github.com/hpmadival/regionalisation-calculator"
+url: "https://hpmadival.github.io/regionalisation-calculator/"
+keywords:
+  - hydrology
+  - regionalisation
+  - ungauged catchments
+  - regression
+  - symbolic regression

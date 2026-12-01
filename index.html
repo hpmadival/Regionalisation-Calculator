@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Regionalisation Calculator</title>
+<meta name="description" content="Free browser tool to build regional equations that predict catchment values (BFI, low flows, recession, model parameters) at ungauged sites from catchment attributes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"><div class="in">
+ <a class="brand" href="index.html">Regionalisation Calculator</a>
+ <nav><a href="index.html" aria-current="page">Calculator</a><a href="guide.html">Guide</a><a href="guide.html#cite">How to cite</a><a href="https://github.com/hpmadival/regionalisation-calculator">GitHub</a></nav>
+</div></header>
+<div class="hero"><div class="in">
+ <h1>Predict catchment values where there is no gauge</h1>
+ <p>Give it a value you know for gauged catchments (for example base flow index, low flow, recession exponent or a model parameter) and the catchment attributes that may control it. It tries several kinds of equation, tests each one on catchments it has not seen, and you choose the best. Your data never leaves your computer.</p>
+</div></div>
+
+<main class="wrap" id="app">
+ <div class="steps" id="stepnav" aria-label="Steps"></div>
+
+ <!-- STEP 1 -->
+ <section class="step" data-title="Load data">
+  <div class="stephead"><div><h2>Load your catchment table</h2><p>One row per catchment. One column for the gauge id, then one column for every number you have: the value you want to regionalise and the catchment attributes.</p></div></div>
+  <div class="side">
+   <div class="stack">
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose CSV or Excel files"><b>Drop CSV or Excel files here</b><span class="hint">or tap to choose. You can add several files (for example climate, soil and geology attributes); they are joined on the gauge id.</span></div>
+    <input type="file" id="file" accept=".csv,.txt,.tsv,.xlsx,.xls" multiple hidden>
+    <div class="btns"><button class="primary" id="demo">Open the example</button><a class="btn" href="examples/example-catchments.csv" download>Download example file</a><button id="clear">Clear</button></div>
+    <div class="status" id="status">No table loaded.</div>
+    <details class="more"><summary>Use only some catchments</summary><div class="body"><label for="ids">Gauge ids to keep</label><textarea id="ids" placeholder="One per line or separated by commas"></textarea><p class="hint">Leave empty to use every catchment.</p></div></details>
+   </div>
+   <div class="stack">
+    <div class="help"><b>What the file should look like.</b> Column names can be anything; spaces and underscores are both fine. Missing values can be left blank.
+     <div class="scroll" style="margin-top:8px"><table><tr><th>Gauge ID</th><th>Aridity index</th><th>Forest fraction</th><th>Soil depth (m)</th><th>BFI</th></tr><tr><td>14001</td><td>0.62</td><td>0.71</td><td>1.8</td><td>0.48</td></tr><tr><td>14002</td><td>0.85</td><td>0.40</td><td>1.1</td><td>0.36</td></tr></table></div>
+     <p class="hint">The example is made-up but realistic data for 60 catchments in the Western Ghats region.</p></div>
+    <div class="panel" id="previewBox" hidden><h4>First rows of your table</h4><div class="scroll" id="preview"></div></div>
+   </div>
+  </div>
+  <div class="stepnav"><span></span><button class="primary" data-go="next" id="next1" disabled>Next: choose what to predict</button></div>
+ </section>
+
+ <!-- STEP 2 -->
+ <section class="step" data-title="Choose">
+  <div class="stephead"><div><h2>Choose what to predict and what may control it</h2><p>The target is the value you want at ungauged catchments. Controls are attributes you can measure anywhere from maps or satellites.</p></div></div>
+  <div class="side">
+   <div class="stack">
+    <div class="panel">
+     <label for="target">Value to predict (target)</label>
+     <select id="target"></select>
+     <div class="msg ok" id="usable" style="margin-top:12px"></div>
+     <div class="help"><b>Rule of thumb:</b> have at least 10 catchments for every control that ends up in the equation. With 40 catchments, aim for 2 to 4 controls.</div>
+    </div>
+   </div>
+   <div class="panel">
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:end;justify-content:space-between">
+     <div><h4>Controls to try <span class="tag" id="nAttr"></span></h4><p class="hint">r is the correlation with the target (−1 to 1). Sorted strongest first.</p></div>
+     <div class="btns" style="margin:0"><button class="sm" id="aTop">Top 8</button><button class="sm" id="aAll">All</button><button class="sm" id="aNone">None</button></div>
+    </div>
+    <input type="search" id="aSearch" placeholder="Search controls" style="margin-top:8px">
+    <div class="tall-scroll" style="margin-top:8px"><table id="attrT"><tbody></tbody></table></div>
+   </div>
+  </div>
+  <div class="stepnav"><button data-go="back">Back</button><button class="primary" data-go="next" id="next2">Next: check the data</button></div>
+ </section>
+
+ <!-- STEP 3 -->
+ <section class="step" data-title="Check">
+  <div class="stephead"><div><h2>Check the data before fitting</h2><p>Look for odd values, strongly skewed variables and controls that repeat each other. Fixing these first gives a more reliable equation.</p></div></div>
+  <div id="warns"></div>
+  <div class="panel" style="margin-bottom:16px"><h4>Summary of each variable</h4><div class="scroll"><table id="sumT"></table></div><p class="hint">Skewness above about 1 means a long tail of large values; such variables often fit better in a power equation, which works on logarithms.</p></div>
+  <div class="grid2">
+   <div class="sheet"><div class="bar"><h4>Target against each control</h4><div class="tools"><button id="logSm" aria-pressed="false">Log axes</button></div></div><div id="smalls" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px"></div></div>
+   <div class="sheet"><div class="bar"><h4>Correlation between controls</h4><div class="tools"><button data-save="fCorr" data-name="correlation grid">PNG</button><button data-save="fCorr" data-name="correlation grid" data-svg="1">SVG</button></div></div>
+    <div class="legend"><span><i class="sq" style="background:#2b6f9e"></i>strong positive</span><span><i class="sq" style="background:#9fc0d6"></i>weak</span><span><i class="sq" style="background:#fff;outline:2px solid #c0392b"></i>|r| above 0.8: they say nearly the same thing</span></div>
+    <div class="fig tall" id="fCorr"></div></div>
+  </div>
+  <div class="stepnav"><button data-go="back">Back</button><button class="primary" data-go="next">Next: fit the equations</button></div>
+ </section>
+
+ <!-- STEP 4 -->
+ <section class="step" data-title="Fit">
+  <div class="stephead"><div><h2>Fit every kind of equation</h2><p>The catchments are split at random into a training set, used to build each equation, and a test set, kept hidden and used only to score it.</p></div></div>
+  <div class="side">
+   <div class="stack">
+    <div class="panel"><h4>Equation types</h4><div class="chips" id="models" style="margin-top:8px"></div>
+     <p class="hint">Genetic programming searches for the shape of the equation itself; it takes longer (about 10 to 60 seconds).</p>
+     <button class="primary big" id="run" style="width:100%;margin-top:14px">Fit all chosen equations</button>
+     <div style="height:6px;background:var(--soft);border-radius:4px;overflow:hidden;margin-top:10px"><i id="bar" style="display:block;height:100%;width:0;background:var(--data);transition:width .2s"></i></div>
+     <div class="status" id="runMsg"></div>
+    </div>
+   </div>
+   <div class="stack">
+    <div class="help"><b>What each type means.</b>
+     <br><b>Simple linear</b>: y = c₀ + c₁x with the single best control.
+     <br><b>Multiple linear</b>: y = c₀ + c₁x₁ + c₂x₂ + …
+     <br><b>Power</b>: y = C · x₁^c₁ · x₂^c₂, good when values grow in proportion (for example flow with area).
+     <br><b>Exponential</b>: y = C · e^(c₁x₁ + c₂x₂).
+     <br><b>Genetic programming</b>: the computer breeds formulas from your controls and keeps the ones that fit best. You then choose from short to long equations.</div>
+    <details class="more"><summary>Expert settings (the defaults suit most studies)</summary><div class="body">
+     <div class="row3">
+      <div><label for="maxP">Most controls in one equation</label><input type="number" id="maxP" min="1" max="8" step="1"></div>
+      <div><label for="search">How controls are chosen</label><select id="search"><option value="all">Try every combination</option><option value="step">Add one at a time (stepwise)</option></select></div>
+      <div><label for="crit">Choose by</label><select id="crit"><option value="aic">AIC (lowest)</option><option value="adj">Adjusted R² (highest)</option></select></div>
+     </div>
+     <div class="row3">
+      <div><label for="vif">Largest VIF allowed <details class="tip"><summary>?</summary><span class="tipbox">Variance inflation factor. Above 5 to 10 means two controls carry the same information, which makes coefficients unstable.</span></details></label><input type="number" id="vif" min="1" max="100" step="0.5"></div>
+      <div><label for="trainPct">Training catchments (%)</label><input type="number" id="trainPct" min="50" max="100" step="5"></div>
+      <div><label for="seed">Random seed <details class="tip"><summary>?</summary><span class="tipbox">Changes which catchments go to the test set. Try two or three seeds to see how stable the result is.</span></details></label><input type="number" id="seed" min="1" step="1"></div>
+     </div>
+     <label class="chk"><input type="checkbox" id="sig"> Keep only significant controls (p &lt; 0.05)</label>
+     <label class="chk"><input type="checkbox" id="loo"> Also leave-one-out cross-validation</label>
+     <h4 style="margin-top:18px">Genetic programming</h4>
+     <div class="row3">
+      <div><label for="pop">Population</label><input type="number" id="pop" min="50" max="5000" step="50"></div>
+      <div><label for="gens">Generations</label><input type="number" id="gens" min="5" max="500" step="5"></div>
+      <div><label for="runs">Independent runs</label><input type="number" id="runs" min="1" max="20" step="1"></div>
+     </div>
+     <div class="row2">
+      <div><label for="depth">Largest tree depth</label><input type="number" id="depth" min="2" max="8" step="1"></div>
+      <div><label for="pars">Preference for short equations</label><select id="pars"><option value="0.001">Low</option><option value="0.004">Medium</option><option value="0.012">High</option></select></div>
+     </div>
+     <label>Building blocks</label><div class="chips" id="funcs"></div>
+     <div class="btns"><button class="sm" id="resetAdv">Restore defaults</button></div>
+    </div></details>
+   </div>
+  </div>
+  <div class="stepnav"><button data-go="back">Back</button><button class="primary" data-go="next" id="next4" disabled>Next: compare results</button></div>
+ </section>
+
+ <!-- STEP 5 -->
+ <section class="step" data-title="Compare">
+  <div class="stephead"><div><h2>Compare the equations and choose one</h2><p>Judge mainly by the test scores: they show how well each equation predicts catchments it never saw. Tap a row to inspect it. Prefer a simpler equation that makes physical sense when scores are close.</p></div></div>
+  <div class="panel" style="margin-bottom:16px"><div class="scroll"><table id="cmp"><tbody></tbody></table></div><p class="hint" id="cmpNote"></p></div>
+  <div class="result" style="margin-bottom:16px"><div class="hint">Chosen equation</div><div class="eq" id="eq">—</div><div class="hint" id="eqLegend"></div><div class="tiles" id="tiles" style="margin-top:10px"></div><div class="btns"><button class="sm" id="copyEq">Copy equation</button><button class="sm" id="copyPy">Copy as Python</button><span class="status" id="copyMsg" style="margin:0"></span></div></div>
+  <div class="panel" id="gpBox" style="margin-bottom:16px" hidden><h4>Genetic programming: equations from short to long</h4><p class="hint">Each row is the best equation found of that length. Longer equations fit the training catchments better but may not predict new ones better. The suggested one is the shortest that is nearly as accurate as the best.</p><div class="scroll"><table id="gpT"></table></div></div>
+  <div class="grid2">
+   <div class="sheet"><div class="bar"><h4>Observed against predicted</h4><div class="tools"><button id="logXY" aria-pressed="false">Log axes</button><button data-save="fScat" data-name="observed vs predicted">PNG</button><button data-save="fScat" data-name="observed vs predicted" data-svg="1">SVG</button></div></div>
+    <div class="legend"><span><i class="dot" style="background:#2b6f9e"></i>Training catchments</span><span><i class="tri" style="background:#e8731a"></i>Test catchments</span><span><i class="dash" style="border-color:#777"></i>1:1 line</span></div><div class="fig" id="fScat"></div></div>
+   <div class="sheet"><div class="bar"><h4>Residuals</h4><div class="tools"><button data-save="fRes" data-name="residuals">PNG</button><button data-save="fRes" data-name="residuals" data-svg="1">SVG</button></div></div>
+    <div class="legend"><span><i class="dot" style="background:#2b6f9e"></i>Training</span><span><i class="tri" style="background:#e8731a"></i>Test</span></div><div class="fig" id="fRes"></div></div>
+  </div>
+  <div class="grid2" style="margin-top:16px">
+   <div class="sheet" id="mapBox"><div class="bar"><h4>Where the errors are</h4><div class="tools"><button data-save="fMap" data-name="residual map">PNG</button><button data-save="fMap" data-name="residual map" data-svg="1">SVG</button></div></div>
+    <div class="legend"><span><i class="dot" style="background:#2b6f9e"></i>observed above prediction</span><span><i class="dot" style="background:#fff;outline:2px solid #2b6f9e"></i>observed below prediction</span><span>circle size = size of the error</span></div><div class="fig" id="fMap"></div></div>
+   <div class="panel"><h4>Coefficients</h4><div class="scroll"><table id="coef"></table></div><p class="hint" id="coefNote"></p></div>
+  </div>
+  <div class="stepnav"><button data-go="back">Back</button><button class="primary" data-go="next">Next: predict and report</button></div>
+ </section>
+
+ <!-- STEP 6 -->
+ <section class="step" data-title="Predict and report">
+  <div class="stephead"><div><h2>Use the equation</h2><p>Predict for one ungauged catchment, for a whole list of them, and copy a ready-made methods paragraph.</p></div></div>
+  <div class="grid2">
+   <div class="panel"><h4>One ungauged catchment</h4><p class="hint">Values start at the median of your catchments.</p><div class="row2" id="predIn"></div><div class="result" style="margin-top:14px"><div class="eq" id="predOut" style="font-style:normal">—</div><div class="hint err" id="predWarn"></div></div></div>
+   <div class="panel"><h4>Many ungauged catchments</h4><div class="drop" id="dropU" tabindex="0" role="button" aria-label="Choose a CSV of ungauged catchments" style="padding:16px"><b>Drop a CSV of ungauged catchments</b><span class="hint">Same column names as your table. <a href="examples/example-ungauged.csv" download>Example file</a></span></div><input type="file" id="fileU" accept=".csv,.txt,.xlsx,.xls" hidden><div class="status" id="uMsg"></div><div class="scroll" style="margin-top:8px;max-height:260px" id="uOut"></div><div class="btns"><button id="saveU" disabled>Download predictions</button></div></div>
+  </div>
+  <div class="panel" style="margin-top:16px"><h4>Methods and results text</h4><p class="hint">Edit as you like before pasting into your report.</p><textarea id="report" style="min-height:260px;font-size:15px;line-height:1.55"></textarea>
+   <div class="btns"><button class="primary" id="copyRep">Copy text</button><button id="saveRep">Download text</button><button id="saveCmp">Download comparison table</button><button id="savePred">Download all predictions</button><span class="status" id="repMsg" style="margin:0"></span></div></div>
+  <div class="stepnav"><button data-go="back">Back</button><button data-go="0">Start again with new data</button></div>
+ </section>
+</main>
+
+<footer class="site"><div class="wrap"><span>Regionalisation Calculator · MIT licence · Harshit Prakash Madival</span><span><a href="guide.html">Guide</a> · <a href="guide.html#cite">How to cite</a> · <a href="https://github.com/hpmadival/regionalisation-calculator">Source code</a></span></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+<script src="assets/common.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
