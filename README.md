@@ -4,7 +4,7 @@
 
 The Regionalisation Calculator is a free browser app. It estimates a value you know at gauged catchments (BFI, Q95, a recession constant, a model parameter…) at ungauged catchments, using catchment attributes. It compares regression equations, donor methods and machine learning in one fair test. Then it gives you the equation, prediction intervals and a methods paragraph with references.
 
-It is built in the same style as [Streamflow Lab](https://hpmadival.github.io/streamflow-lab/) and [Hydro Gap Fill](https://hpmadival.github.io/Hydro-Gap-Fill/).
+It is built in the same style as [Streamflow Lab](https://hpmadival.github.io/Streamflow-Lab/) and [Hydro Gap Fill](https://hpmadival.github.io/Hydro-Gap-Fill/).
 
 Everything runs in your browser. Your data is never uploaded.
 
