@@ -140,6 +140,32 @@
     return out;
   }
   function defaultAttrs() { const c = corrTable(); return [...c.keys()].filter(n => !LAT(n) && !LON(n) && !FLOWLIKE(n) && ok(c.get(n).r)).sort((a, b) => Math.abs(c.get(b).r) - Math.abs(c.get(a).r)).slice(0, 8); }
+  /* a small picture of the expected table, with each column's role labelled */
+  const SAMPLE = {
+    head: ['Gauge ID', 'Latitude', 'Longitude', 'Area (km2)', 'Mean rainfall (mm per day)', 'Forest fraction', 'Soil depth (m)', 'BFI'],
+    role: ['ID', 'Location', 'Location', 'Attribute', 'Attribute', 'Attribute', 'Attribute', 'Value to predict'],
+    rows: [['14001', 13.0043, 75.0484, 245.3, 9.81, 0.72, 1.85, 0.409], ['14002', 12.4127, 74.9310, 88.6, 11.42, 0.81, 2.10, 0.452], ['14003', 15.2210, 74.6012, 1520.0, 7.35, 0.48, 1.22, ''], ['14004', 11.8455, 75.7731, 610.7, 8.96, 0.66, 1.64, 0.371]]
+  };
+  function sampleLayout() {
+    const tag = r => r === 'ID' ? 'tag' : r === 'Value to predict' ? 'tag best' : r === 'Location' ? 'tag up' : 'tag';
+    return `<p class="caption" style="margin-top:0">One row for each gauged catchment. Column names can be anything; you choose the value to predict and the attributes in step 2.</p>
+      ${table(SAMPLE.head.map((h, i) => `${esc(h)}<br><span class="${tag(SAMPLE.role[i])}" style="font-weight:500;margin-top:4px">${SAMPLE.role[i]}</span>`), SAMPLE.rows.map(r => r.map(v => v === '' ? '<span class="caption">blank</span>' : esc(v))), { textCols: [0] })}
+      <ul class="caption" style="font-size:13px;margin-top:0">
+        <li><b>ID</b> (first column, or one named Gauge ID, Station, Catchment or ID): any code or name, used to join files.</li>
+        <li><b>Location</b> (optional): decimal degrees. Needed for the spatial proximity method and the map of errors.</li>
+        <li><b>Attributes</b>: numbers you can get for any catchment, gauged or not, from maps (area, slope, rainfall, aridity, land cover, soil, geology).</li>
+        <li><b>Value to predict</b>: a number known only at gauges, such as BFI, Q95, a recession constant or a model parameter. You can keep several in one file and pick one in step 2.</li>
+        <li>Leave a cell blank (or write −999) when a value is missing. That catchment is left out only when a value it needs is missing.</li>
+        <li>For ungauged catchments (step 7), use the same attribute columns without the value to predict.</li></ul>
+      <div class="btn-row"><button class="btn secondary" data-tpl="blank">Download this layout as a template (CSV)</button><button class="btn secondary" data-tpl="example">Download the example file (CSV)</button></div>`;
+  }
+  function wireTemplates(root) {
+    root.querySelectorAll('[data-tpl]').forEach(b => b.onclick = e => {
+      e.preventDefault();
+      if (b.dataset.tpl === 'blank') saveBlob(new Blob(['\uFEFF' + csvText([SAMPLE.head, ...SAMPLE.rows])], { type: 'text/csv' }), 'Regionalisation template.csv');
+      else { const x = RG.example(); saveBlob(new Blob(['\uFEFF' + csvText([x.head, ...x.rows])], { type: 'text/csv' }), 'Example catchments.csv'); }
+    });
+  }
   function renderLoad(root) {
     root.innerHTML = `<h1>Load your data</h1>
       <p class="lead">Regionalisation transfers what you know at gauged catchments to ungauged ones. Load a table with one row per gauged catchment: an ID, the value you want to predict (for example BFI, Q95, a recession constant or a model parameter), and catchment attributes such as area, slope, rainfall, aridity, forest cover and soil.</p>
@@ -148,6 +174,7 @@
         <li>You can load several files, for example signatures in one file and attributes in another. They are joined on the ID.</li>
         <li>Add <b>Latitude</b> and <b>Longitude</b> columns to use the spatial proximity method, map the errors and test whether errors cluster in space.</li>
         <li>Values of −999 or less are read as missing. CAMELS-IND files work directly.</li></ul>`)}
+      ${S.D ? about('How your table should look', sampleLayout()) : `<h2>How your table should look</h2>${sampleLayout()}`}
       <div class="drop" id="drop"><b>Drop your files here, or click to choose</b><p>CSV, TXT, XLSX or XLS. Files are read inside your browser and never uploaded.</p><input type="file" id="file" accept=".csv,.txt,.tsv,.xlsx,.xls,.xlsm,.ods" multiple hidden></div>
       <div class="btn-row"><button class="btn secondary" id="example">Try it with example data</button><span class="caption" style="margin:0">60 made-up catchments along the Western Ghats, built with known relations so you can check that the calculator finds them. Do not quote its numbers as real results.</span></div>
       ${S.D ? `<h2>Table loaded</h2><div class="note good"><b>${esc(S.source)}</b>: ${S.D.ids.length} catchments and ${S.D.cols.size} numeric columns.${S.D.lat ? ` Locations found (${esc(S.D.latName)}, ${esc(S.D.lonName)}).` : ' No latitude and longitude columns found.'}</div>
@@ -159,6 +186,7 @@
     const load = async files => { try { const t = []; for (const f of files) t.push(await readTable(f)); setData(joinTables(t), files.map(f => f.name.replace(/\.\w+$/, '')).join(' + ')); toast(`Loaded ${S.D.ids.length} catchments.`); go('load'); } catch (e) { toast('Could not read the file: ' + e.message, 7000); } };
     drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); if (e.dataTransfer.files.length) load([...e.dataTransfer.files]); };
     input.onchange = () => input.files.length && load([...input.files]);
+    wireTemplates(root);
     $('#example', root).onclick = () => { const e = RG.example(); S.target = 'BFI'; S.attrs = []; setData(joinTables([{ head: e.head, rows: e.rows, name: 'example' }]), 'Example catchments (made up)'); go('choose'); };
     wireNext(root);
   }
