@@ -8,7 +8,7 @@ It is built in the same style as [Streamflow Lab](https://hpmadival.github.io/St
 
 Everything runs in your browser. Your data is never uploaded.
 
-**Open it:** https://hpmadival.github.io/regionalisation-calculator/
+**Open it:** https://hpmadival.github.io/Regionalisation-Calculator/
 
 ## The eight steps
 
@@ -64,7 +64,7 @@ The least-squares results were checked against numpy and scipy, and they match t
 
 ## Put it on GitHub Pages
 
-1. In the `regionalisation-calculator` repository, delete the old `assets/` folder and `guide.html` (the guide is now built into each step).
+1. In the `Regionalisation-Calculator` repository, delete the old `assets/` folder and `guide.html` (the guide is now built into each step).
 2. Upload everything in this folder: `index.html`, `css/`, `js/`, `examples/`, `README.md`, `LICENSE`, `CITATION.cff` and `.nojekyll`.
 3. Pages settings stay as they are. There is no build step.
 
@@ -102,7 +102,7 @@ The example data are synthetic. They were built with BFI = 0.08 + 0.30·forest +
 
 ## How to cite
 
-> Madival, H. P. (2026). *Regionalisation Calculator: a browser tool for building and testing regional estimates for ungauged catchments.* https://github.com/hpmadival/regionalisation-calculator
+> Madival, H. P. (2026). *Regionalisation Calculator: a browser tool for building and testing regional estimates for ungauged catchments.* https://github.com/hpmadival/Regionalisation-Calculator
 
 ## Licence
 

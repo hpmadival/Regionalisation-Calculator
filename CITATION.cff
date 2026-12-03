@@ -8,8 +8,8 @@ authors:
 version: "2.0.0"
 date-released: "2026-12-03"
 license: MIT
-repository-code: "https://github.com/hpmadival/regionalisation-calculator"
-url: "https://hpmadival.github.io/regionalisation-calculator/"
+repository-code: "https://github.com/hpmadival/Regionalisation-Calculator"
+url: "https://hpmadival.github.io/Regionalisation-Calculator/"
 keywords:
   - hydrology
   - regionalisation

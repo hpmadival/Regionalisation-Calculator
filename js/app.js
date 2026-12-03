@@ -103,7 +103,15 @@
     if (/\.(xlsx|xls|xlsm|ods)$/i.test(file.name)) {
       if (!window.XLSX) throw Error('The Excel reader did not load. Check your internet connection, or save the sheet as CSV.');
       const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
-      return { ...fromRows(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: null })), name: file.name };
+      // use the sheet that looks most like a catchment table (most rows with two or more numbers), not just the first one
+      let best = null, bestScore = -1;
+      for (const sn of wb.SheetNames) {
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: null });
+        const score = rows.filter(r => r && r.filter(c => ok(num(c))).length >= 2).length;
+        if (score > bestScore) { bestScore = score; best = { rows, sn }; }
+      }
+      if (!best || bestScore < 3) throw Error('no sheet in this workbook has a table of numbers.');
+      return { ...fromRows(best.rows), name: wb.SheetNames.length > 1 ? `${file.name.replace(/\.\w+$/, '')} (sheet ${best.sn})` : file.name };
     }
     return { ...parseCSV(await file.text()), name: file.name };
   }
@@ -576,7 +584,7 @@
     'Tasker, G. D. (1980). Hydrologic regression with weighted least squares. Water Resources Research, 16(6), 1107–1113.',
     'Thomas, D. M. and Benson, M. A. (1970). Generalization of streamflow characteristics from drainage-basin characteristics. USGS Water-Supply Paper 1975.',
     'Varma, S. and Simon, R. (2006). Bias in error estimation when using cross-validation for model selection. BMC Bioinformatics, 7, 91.',
-    'Madival, H. P. (2026). Regionalisation Calculator. https://github.com/hpmadival/regionalisation-calculator'
+    'Madival, H. P. (2026). Regionalisation Calculator. https://github.com/hpmadival/Regionalisation-Calculator'
   ];
   function methodsParagraph() {
     const R = S.res, o = S.opt, r = R.res[S.sel], m = r.model, order = rank(), K = R.folds === R.rows.length ? 'leave-one-out cross-validation' : `${R.folds}-fold cross-validation (random seed ${S.cv.seed})`;
